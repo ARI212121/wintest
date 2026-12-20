@@ -1,0 +1,59 @@
+# Tests of the INSTALLED protected program on real Windows (the same installer that is distributed on the site). No source code here.
+name: wintest
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  packaged:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Download the installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download installer --repo ${{ github.repository }} --pattern "*_setup.exe" --dir dl
+      - name: Trial in the installed program
+        env:
+          PYTHONUTF8: "1"
+        run: python tools/github/trial/win_installed.py (Get-ChildItem dl/*_setup.exe)[0].FullName
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trial-results
+          path: |
+            trial_results.json
+            shots/
+          retention-days: 3
+  redteam:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Download the installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download installer --repo ${{ github.repository }} --pattern "*_setup.exe" --dir dl
+      - name: Attacks
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          python tools/github/trial/win_redteam.py (Get-ChildItem dl/*_setup.exe)[0].FullName
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: redteam
+          path: redteam_results.json
+          retention-days: 3
