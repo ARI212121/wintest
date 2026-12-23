@@ -1,3 +1,4 @@
+$ErrorActionPreference = 'Continue'     # Defender's service answers with errors while it is still starting
 # the whole installation of a release: Defender's scan of the installer, a silent install, a scan of every installed file, a real start
 New-Item -ItemType Directory -Force out | Out-Null
 $log = "out/result.txt"
@@ -7,7 +8,9 @@ Start-Service WinDefend -ErrorAction SilentlyContinue
 foreach ($i in 1..30) { if ((Get-MpComputerStatus -ErrorAction SilentlyContinue).AntivirusEnabled) { break }; Start-Sleep 5 }
 Set-MpPreference -DisableRealtimeMonitoring $false -MAPSReporting Advanced -SubmitSamplesConsent NeverSend -ErrorAction Continue
 (Get-MpPreference).ExclusionPath | % { if ($_) { Remove-MpPreference -ExclusionPath $_ } }
-Update-MpSignature -ErrorAction Continue
+foreach ($i in 1..8) { try { Update-MpSignature -ErrorAction Stop; break } catch { L "signatures: $_"; Start-Service WinDefend -ErrorAction SilentlyContinue; Start-Sleep 15 } }
+foreach ($i in 1..20) { try { if ((Get-MpComputerStatus -ErrorAction Stop).AntivirusEnabled) { break } } catch {}; Start-Sleep 6 }
+Set-MpPreference -DisableRealtimeMonitoring $false -MAPSReporting Advanced -SubmitSamplesConsent NeverSend -ErrorAction Continue; Start-Sleep 5
 $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
 Get-MpComputerStatus | Select-Object AMRunningMode, AntivirusEnabled, RealTimeProtectionEnabled, AntivirusSignatureVersion | Format-List | Out-String | % { L $_ }
 $setup = (Get-ChildItem pack\*_setup.exe)[0].FullName

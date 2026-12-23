@@ -1,3 +1,4 @@
+$ErrorActionPreference = 'Continue'     # Defender's service answers with errors while it is still starting
 New-Item -ItemType Directory -Force out | Out-Null
 $log = "out/result.txt"
 function L($t) { "$t" | Tee-Object -FilePath $log -Append }
@@ -9,7 +10,9 @@ foreach ($i in 1..30) { if ((Get-MpComputerStatus -ErrorAction SilentlyContinue)
 Set-MpPreference -DisableRealtimeMonitoring $false -MAPSReporting Advanced -SubmitSamplesConsent NeverSend -ErrorAction Continue
 Get-MpPreference | Select-Object ExclusionPath, DisableRealtimeMonitoring, MAPSReporting, CloudBlockLevel | Format-List | Out-String | % { L $_ }
 (Get-MpPreference).ExclusionPath | % { if ($_) { Remove-MpPreference -ExclusionPath $_ } }
-Update-MpSignature -ErrorAction Continue
+foreach ($i in 1..8) { try { Update-MpSignature -ErrorAction Stop; break } catch { L "signatures: $_"; Start-Service WinDefend -ErrorAction SilentlyContinue; Start-Sleep 15 } }
+foreach ($i in 1..20) { try { if ((Get-MpComputerStatus -ErrorAction Stop).AntivirusEnabled) { break } } catch {}; Start-Sleep 6 }
+Set-MpPreference -DisableRealtimeMonitoring $false -MAPSReporting Advanced -SubmitSamplesConsent NeverSend -ErrorAction Continue; Start-Sleep 5
 $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
 & $mp -ValidateMapsConnection | Out-String | % { L $_ }
 Get-MpComputerStatus | Select-Object AMRunningMode, AntivirusEnabled, RealTimeProtectionEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated | Format-List | Out-String | % { L $_ }
