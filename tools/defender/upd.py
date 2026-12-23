@@ -2,7 +2,16 @@
 import sys, json, os
 inst, z = sys.argv[1:3]
 sys.path.insert(0, os.path.join(inst, "app", "_internal"))
-sys.path.insert(1, os.path.join(inst, "app", "_internal", "ky_libs.zip"))      # as the program itself does at its start
+base = os.path.join(inst, "app", "_internal")      # the packed libraries, as the program itself loads them at its start
+for line in open(os.path.join(base, "ky_pack.txt"), encoding="utf-8"):
+    w = line.split()
+    if w[:1] == ["zip"]:
+        sys.path.append(os.path.join(base, w[1]))
+import cryptography, pkgutil
+for line in open(os.path.join(base, "ky_pack.txt"), encoding="utf-8"):
+    w = line.split()
+    if w[:1] == ["split"] and w[1].split(".")[0].split("/")[0] == "cryptography":
+        __import__(w[1].replace("/", ".")).__path__.append(os.path.join(base, w[2], *w[1].replace("/", ".").split(".")))
 from cryptography.hazmat.primitives.asymmetric import ed25519
 print("signature library:", ed25519.__file__)
 from core import updater as U
