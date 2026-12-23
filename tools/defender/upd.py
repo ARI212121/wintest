@@ -2,7 +2,14 @@
 import sys, json, os
 inst, z = sys.argv[1:3]
 sys.path.insert(0, os.path.join(inst, "app", "_internal"))
+sys.path.insert(1, os.path.join(inst, "app", "_internal", "ky_libs.zip"))      # as the program itself does at its start
+from cryptography.hazmat.primitives.asymmetric import ed25519
+print("signature library:", ed25519.__file__)
 from core import updater as U
+import zipfile
+with zipfile.ZipFile(z) as q:
+    raw = q.read("protected/manifest.json"); sig = "sig2:" + q.read("protected/manifest.json.sig2").decode().strip()
+print("CONTROL " + json.dumps({"real": U.signature_ok(raw, sig), "changed_file_refused": not U.signature_ok(raw + b" ", sig)}))
 print("updater:", getattr(U, "__file__", ""))
 U.configure(install_dir=inst)
 i = U.check(inst, source=z)

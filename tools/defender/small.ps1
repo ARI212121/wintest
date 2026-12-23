@@ -31,7 +31,7 @@ foreach ($i in 1..4) { Start-Sleep 30; Shot "run$i"; L ("after $($i*30)s: versio
 foreach ($pass in 1, 2) {
   L ("== updated folder, pass $pass`n" + (& $mp -Scan -ScanType 3 -File C:\kyfull -DisableRemediation 2>&1 | Out-String))
   L ("== small file, pass $pass`n" + (& $mp -Scan -ScanType 3 -File $zip -DisableRemediation 2>&1 | Out-String))
-  if ($pass -eq 1) { Start-Sleep 600 }
+  if ($pass -eq 1) { Start-Sleep ([int]$env:WAIT_S) }
 }
 Get-Process KtavYadAI* -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3; Start-Process C:\kyfull\KtavYadAI.exe; Start-Sleep 60; Shot "second"
 L ("second start: version " + (Ver) + " | " + (Procs))

@@ -2,6 +2,9 @@
 name: small
 on:
   workflow_dispatch:
+    inputs:
+      wait:
+        default: "600"
 permissions:
   contents: read
 jobs:
@@ -36,6 +39,7 @@ jobs:
         shell: pwsh
         env:
           PYTHONUTF8: "1"
+          WAIT_S: ${{ inputs.wait }}
         run: ./tools/defender/small.ps1
       - uses: actions/upload-artifact@v4
         if: always()
