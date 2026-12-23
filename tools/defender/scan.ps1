@@ -5,6 +5,7 @@ function L($t) { "$t" | Tee-Object -FilePath $log -Append }
 Get-Service WinDefend | Out-String | % { L $_ }
 Set-Service WinDefend -StartupType Automatic -ErrorAction SilentlyContinue
 Start-Service WinDefend -ErrorAction SilentlyContinue
+foreach ($i in 1..30) { if ((Get-MpComputerStatus -ErrorAction SilentlyContinue).AntivirusEnabled) { break }; Start-Sleep 5 }
 Set-MpPreference -DisableRealtimeMonitoring $false -MAPSReporting Advanced -SubmitSamplesConsent NeverSend -ErrorAction Continue
 Get-MpPreference | Select-Object ExclusionPath, DisableRealtimeMonitoring, MAPSReporting, CloudBlockLevel | Format-List | Out-String | % { L $_ }
 (Get-MpPreference).ExclusionPath | % { if ($_) { Remove-MpPreference -ExclusionPath $_ } }

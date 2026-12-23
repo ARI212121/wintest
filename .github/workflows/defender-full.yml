@@ -1,0 +1,36 @@
+# Windows Defender's opinion of our own release files, and the launcher's way back when Windows refuses a start (error 5).
+name: defender-full
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scan:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Files
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACK_KEY: ${{ secrets.PACK_KEY }}
+        run: |
+          gh release download defender-full --repo ${{ github.repository }} --pattern pack.bin --dir .
+          mkdir -p pack && openssl enc -d -aes-256-cbc -pbkdf2 -in pack.bin -pass env:PACK_KEY | tar -xf - -C pack
+          ls -la pack
+      - name: Scan and start
+        shell: pwsh
+        run: ./tools/defender/full.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-${{ matrix.os }}
+          path: out/
+          retention-days: 3
