@@ -17,6 +17,10 @@ $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
 & $mp -ValidateMapsConnection | Out-String | % { L $_ }
 Get-MpComputerStatus | Select-Object AMRunningMode, AntivirusEnabled, RealTimeProtectionEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated | Format-List | Out-String | % { L $_ }
 $dir = "C:\kyscan"; New-Item -ItemType Directory -Force $dir | Out-Null
+# twice, ten minutes apart: the cloud judges a new file only some minutes after it has first seen it
+foreach ($pass in 1, 2) {
+if ($pass -eq 2) { Start-Sleep 600 }
+L "##### pass $pass"
 foreach ($f in Get-ChildItem pack\*.exe) {
   Copy-Item $f.FullName $dir -ErrorAction Continue
   $t = Join-Path $dir $f.Name
@@ -25,6 +29,7 @@ foreach ($f in Get-ChildItem pack\*.exe) {
   try { $p = Start-Process $t -PassThru -ErrorAction Stop; Start-Sleep 5; L ("start: ok, exited={0}" -f $p.HasExited); if (-not $p.HasExited) { $p.Kill() } }
   catch { L ("start: REFUSED " + $_.Exception.Message) }
   L ("still there: " + (Test-Path $t))
+}
 }
 Get-MpThreatDetection | Out-String | % { L $_ }
 Get-MpThreat | Out-String | % { L $_ }
